@@ -43,19 +43,19 @@ SOURCES = [
         "file": "data/PhiUSIIL_Phishing_URL_Dataset.csv",
         "source_name": "PhiUSIIL (UCI)",
         "source_url": "https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset",
-        "source_date": "2024-02-29",          # <-- verify / replace with the date on the page
-        "license": "CC BY 4.0",               # <-- verify
+        "source_date": "2024-03-03",
+        "license": "CC BY 4.0",
         "url_col": "URL",
         "label_col": "label",
         "label_map": {1: 0, 0: 1},            # dataset: 1=legit, 0=phish -> ours: 1=phish
-        "text_col": None,                     # set to a column name if the CSV holds page text
+        "text_col": "Title",
     },
     {
         "file": "data/dataset_phishing.csv",
-        "source_name": "Web Page Phishing Detection (Hannousse & Yahiaoui)",
+        "source_name": "Web Page Phishing Detection (Hannousse & Yahiouche)",
         "source_url": "https://data.mendeley.com/datasets/c2gw7fy2j4/3",
-        "source_date": "2021-06-01",          # <-- verify
-        "license": "CC BY 4.0",               # <-- verify
+        "source_date": "2021-06-25",
+        "license": "Not specified on Mendeley Data page",
         "url_col": "url",
         "label_col": "status",
         "label_map": {"phishing": 1, "legitimate": 0},
@@ -264,8 +264,15 @@ def main():
     for (name, date, lic, url), n in src_rows.items():
         lines.append(f"| {name} | {date} | {lic} | {n:,} | {url} |")
     lines += ["", "All data was downloaded manually and processed offline. "
-                  "No URL in the manifest was visited or fetched.", "",
-              "## Key numbers", ""]
+                  "No URL in the manifest was visited or fetched.", ""]
+    text_sources = [
+        f"{cfg['source_name']} text snippets come from the `{cfg['text_col']}` column "
+        "(page titles, not full-page text)."
+        for cfg in SOURCES if cfg.get("text_col")
+    ]
+    if text_sources:
+        lines += ["## Text snippet scope", "", *text_sources, ""]
+    lines += ["## Key numbers", ""]
     for k, v in stats.items():
         lines.append(f"- **{k.replace('_', ' ')}**: {v:,}" if isinstance(v, int)
                      else f"- **{k.replace('_', ' ')}**: {v}")

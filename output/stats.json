@@ -1,0 +1,18 @@
+{
+  "raw_rows_loaded": 247225,
+  "rows_dropped_unmapped_label": 0,
+  "duplicate_urls_removed": 4886,
+  "urls_with_conflicting_labels": 43,
+  "final_records": 242339,
+  "phishing": 101976,
+  "legitimate": 140363,
+  "phishing_pct": 42.08,
+  "imbalance_ratio_legit_to_phish": 1.376,
+  "matched_url_text": 231546,
+  "unmatched_urls_no_text": 10793,
+  "matched_pct": 95.55,
+  "orphan_text_files": 0,
+  "text_files_written_from_csv": 0,
+  "unique_domains": 181291,
+  "domains_in_both_classes": 138
+}
