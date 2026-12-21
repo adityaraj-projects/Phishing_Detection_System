@@ -40,6 +40,22 @@ The Week 01 pipeline combines manually downloaded URL datasets, normalizes URLs,
 
 The uncompressed `output/manifest.csv` is generated locally and excluded from Git; use `output/manifest.csv.gz` for the complete committed manifest.
 
+## Week 02: Deduplication and grouped partitions
+
+Run the offline URL parser checks, domain/campaign deduplication, and leakage-safe
+grouped train/validation/test partitioning against the Week 01 compressed
+manifest:
+
+```sh
+python week02_dedupe_partition.py
+```
+
+The script uses only local parsing and makes no network or DNS requests. It
+writes `output_week02/manifest_week02.csv.gz`, `output_week02/stats_week02.json`,
+and the 34-case `output_week02/parser_tests.csv`. Train/validation/test target
+ratios are 70/15/15; groups remain intact, so actual ratios may vary.
+`--input`, `--output-dir`, and `--seed` can override the defaults.
+
 ### Reproduce
 
 1. Download the datasets manually from the source links in the [report](Week01_Report.md) and place the CSV files in `data/` using the filenames configured in `build_manifest.py`.

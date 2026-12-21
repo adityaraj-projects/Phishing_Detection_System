@@ -1,0 +1,41 @@
+{
+  "input_records": 242339,
+  "parser_tests_passed": 34,
+  "parser_tests_failed": 0,
+  "invalid_urls_retained": 3,
+  "duplicate_records_removed": 47279,
+  "records_removed_by_domain_cap": 7666,
+  "max_urls_per_domain": 5,
+  "records_after_dedup_and_cap": 187394,
+  "unique_domains_after_cap": 181290,
+  "campaign_templates": 783,
+  "campaigns_generic_over_domain_limit": 12,
+  "split_group_count": 178752,
+  "domain_split_leakage": 0,
+  "campaign_split_leakage": 0,
+  "split_records": {
+    "train": 131176,
+    "val": 28109,
+    "test": 28109
+  },
+  "split_class_counts": {
+    "train": {
+      "legitimate": 95523,
+      "phishing": 35653
+    },
+    "val": {
+      "legitimate": 20480,
+      "phishing": 7629
+    },
+    "test": {
+      "legitimate": 20460,
+      "phishing": 7649
+    }
+  },
+  "split_ratios_target": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "random_seed": 2026
+}
