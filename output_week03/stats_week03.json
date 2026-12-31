@@ -1,0 +1,82 @@
+{
+  "records": 187394,
+  "feature_count": 69,
+  "hand_calculated_checks": "130/130 passed",
+  "hand_calculated_urls": 6,
+  "schema_problems": [],
+  "schema_matches_saved_file": true,
+  "feature_groups": {
+    "length": 8,
+    "count": 18,
+    "ratio": 7,
+    "host": 10,
+    "token": 8,
+    "entropy": 3,
+    "flag": 12,
+    "keyword": 3
+  },
+  "nan_cells": 0,
+  "constant_features": [],
+  "records_with_parse_invalid": 3,
+  "split_sizes": {
+    "train": 131176,
+    "test": 28109,
+    "val": 28109
+  },
+  "top_features_by_separation_train": {
+    "is_https": 0.7295,
+    "n_slashes": 0.374,
+    "path_length": 0.3724,
+    "n_special": 0.3075,
+    "n_delimiters": 0.3075,
+    "lower_ratio": 0.2768,
+    "path_depth": 0.2751,
+    "path_entropy": 0.2734,
+    "path_token_count": 0.2731,
+    "letter_ratio": 0.2704
+  },
+  "highly_correlated_pairs_gt_0.95": 8,
+  "top_correlated_pairs": [
+    [
+      "host_n_dots",
+      "host_label_count",
+      1.0
+    ],
+    [
+      "special_ratio",
+      "delimiter_ratio",
+      0.999
+    ],
+    [
+      "n_special",
+      "n_delimiters",
+      0.998
+    ],
+    [
+      "n_delimiters",
+      "url_token_count",
+      0.998
+    ],
+    [
+      "n_special",
+      "url_token_count",
+      0.996
+    ],
+    [
+      "letter_ratio",
+      "lower_ratio",
+      0.981
+    ],
+    [
+      "path_length",
+      "path_token_count",
+      0.974
+    ],
+    [
+      "n_ampersand",
+      "query_param_count",
+      0.962
+    ]
+  ],
+  "runtime_seconds": 33.0
+}

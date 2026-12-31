@@ -1,0 +1,70 @@
+order,feature,group,dtype,min,max,mean,description
+1,url_length,length,integer,12.0,5795.0,31.3466,Total characters in the URL string
+2,host_length,length,integer,4.0,175.0,15.7593,Characters in the hostname
+3,path_length,length,integer,0.0,4248.0,2.5937,Characters in the path
+4,query_length,length,integer,0.0,1585.0,1.5251,Characters in the query string
+5,fragment_length,length,integer,0.0,5687.0,0.076,Characters in the #fragment
+6,domain_length,length,integer,0.0,57.0,10.8653,Length of the registered domain name (without suffix)
+7,tld_length,length,integer,0.0,26.0,3.1422,Length of the public suffix (e.g. 'co.uk' = 5)
+8,subdomain_length,length,integer,0.0,141.0,0.67,Length of the subdomain part
+9,n_dots,count,integer,1.0,99.0,2.1576,Number of '.' in the URL
+10,n_hyphens,count,integer,0.0,286.0,0.2057,Number of '-' in the URL
+11,n_underscores,count,integer,0.0,86.0,0.0318,Number of '_' in the URL
+12,n_slashes,count,integer,2.0,68.0,2.2983,Number of '/' in the URL
+13,n_digits,count,integer,0.0,2011.0,0.8834,Number of digit characters
+14,n_letters,count,integer,4.0,4998.0,24.6319,Number of letters
+15,n_upper,count,integer,0.0,649.0,0.0906,Number of uppercase letters
+16,n_special,count,integer,4.0,775.0,5.8312,Number of non-alphanumeric characters
+17,n_at,count,integer,0.0,4.0,0.0037,Number of '@'
+18,n_question,count,integer,0.0,3.0,0.0204,Number of '?'
+19,n_equal,count,integer,0.0,176.0,0.0438,Number of '='
+20,n_ampersand,count,integer,0.0,50.0,0.0239,Number of '&'
+21,n_percent,count,integer,0.0,149.0,0.0211,Number of '%'
+22,n_hash,count,integer,0.0,1.0,0.0014,Number of '#'
+23,n_tilde,count,integer,0.0,9.0,0.0007,Number of '~'
+24,n_colon,count,integer,1.0,17.0,1.003,Number of ':'
+25,double_slash_in_path,count,integer,0.0,3.0,0.0006,Occurrences of '//' inside the path
+26,digit_ratio,ratio,float,0.0,0.7239,0.0119,Digits / URL length
+27,letter_ratio,ratio,float,0.1429,0.9444,0.79,Letters / URL length
+28,special_ratio,ratio,float,0.0059,0.4493,0.1981,Non-alphanumeric characters / URL length
+29,upper_ratio,ratio,float,0.0,0.6142,0.0007,Uppercase letters / URL length
+30,lower_ratio,ratio,float,0.0727,0.9444,0.7893,Lowercase letters / URL length
+31,vowel_ratio,ratio,float,0.0,0.6923,0.2344,"Vowels (a,e,i,o,u) / letters"
+32,n_delimiters,count,integer,4.0,775.0,5.829,"Delimiter characters . / - _ ? = & # : ; , + @ % ~ in the URL"
+33,delimiter_ratio,ratio,float,0.0059,0.4493,0.1981,Delimiter characters / URL length
+34,host_n_dots,host,integer,1.0,14.0,1.1912,Number of '.' in the hostname
+35,host_n_hyphens,host,integer,0.0,26.0,0.1335,Number of '-' in the hostname
+36,host_n_digits,host,integer,0.0,38.0,0.2362,Number of digits in the hostname
+37,host_digit_ratio,host,float,0.0,0.8857,0.0139,Digits / hostname length
+38,host_label_count,host,integer,2.0,15.0,2.1912,Number of dot-separated labels in the hostname
+39,subdomain_count,host,integer,0.0,13.0,0.0776,Number of labels in the subdomain part
+40,host_longest_label,host,integer,2.0,63.0,11.0874,Length of the longest hostname label
+41,domain_n_hyphens,host,integer,0.0,26.0,0.1122,Hyphens inside the registered domain name
+42,domain_n_digits,host,integer,0.0,38.0,0.1659,Digits inside the registered domain name
+43,host_digit_letter_transitions,host,integer,0.0,39.0,0.1188,Digit<->letter switches inside the hostname
+44,url_token_count,token,integer,3.0,755.0,4.741,Alphanumeric tokens in the whole URL
+45,url_longest_token,token,integer,4.0,1175.0,11.2469,Length of the longest token
+46,url_avg_token_len,token,float,1.2667,180.0312,5.3031,Average token length
+47,host_token_count,token,integer,2.0,28.0,2.3233,Alphanumeric tokens in the hostname
+48,path_token_count,token,integer,0.0,751.0,0.362,Alphanumeric tokens in the path
+49,path_depth,token,integer,0.0,32.0,0.2224,Number of non-empty path segments
+50,query_param_count,token,integer,0.0,51.0,0.0411,Number of query parameters
+51,max_consecutive_digits,token,integer,0.0,98.0,0.3392,Longest run of digits
+52,url_entropy,entropy,float,2.309,5.997,3.8888,Shannon entropy (bits/char) of the URL
+53,host_entropy,entropy,float,0.7219,4.9554,3.3233,Shannon entropy of the hostname
+54,path_entropy,entropy,float,-0.0,5.9439,0.3167,Shannon entropy of the path
+55,is_https,flag,binary,0.0,1.0,0.7838,1 if scheme is https
+56,has_ip_host,flag,binary,0.0,1.0,0.0019,1 if the host is an IP address (incl. numeric/hex forms)
+57,has_userinfo,flag,binary,0.0,1.0,0.0,1 if 'user@' appears before the host
+58,has_port,flag,binary,0.0,1.0,0.0002,1 if an explicit port is given
+59,non_default_port,flag,binary,0.0,1.0,0.0001,1 if the port is not 80/443
+60,has_punycode,flag,binary,0.0,1.0,0.0007,1 if the host contains 'xn--'
+61,has_percent_encoding,flag,binary,0.0,1.0,0.0032,1 if %XX encoding appears
+62,has_long_hex_token,flag,binary,0.0,1.0,0.0069,1 if the path/query holds a hex run of 16+ chars
+63,has_file_ext,flag,binary,0.0,1.0,0.0417,1 if the last path segment has a file extension
+64,ext_is_script,flag,binary,0.0,1.0,0.0234,1 if extension is php/asp/aspx/jsp/cgi/cfm/pl
+65,ext_is_executable,flag,binary,0.0,1.0,0.0,1 if extension is exe/zip/apk/scr/...
+66,url_parse_valid,flag,binary,0.0,1.0,1.0,1 if the Week 02 parser accepted the URL
+67,sensitive_keyword_count,keyword,integer,0.0,8.0,0.0397,Occurrences of words like login/verify/secure/account
+68,brand_keyword_count,keyword,integer,0.0,10.0,0.0111,Occurrences of popular brand names in the URL
+69,brand_in_subdomain_or_path,keyword,binary,0.0,1.0,0.006,1 if a brand name appears outside the registered domain
