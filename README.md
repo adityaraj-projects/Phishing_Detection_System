@@ -116,7 +116,7 @@ The script writes its results to `output_week03/`:
 | Hand-calculated examples | 130 / 130 checks passed across 6 URLs |
 | Saved feature columns match schema | Yes |
 | Missing feature values | 0 |
-| Run time | About 31 seconds |
+| Run time | 31.4 seconds (measured local run) |
 | Compressed feature file | About 6.0 MB |
 
 The strongest single feature by train-split separation was `is_https` (0.7478).
