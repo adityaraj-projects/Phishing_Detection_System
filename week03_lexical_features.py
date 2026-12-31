@@ -153,6 +153,7 @@ class NetworkBlocked(RuntimeError):
 
 def block_network():
     def _deny(*args, **kwargs):
+        del args, kwargs
         raise NetworkBlocked("network access attempted and blocked")
     socket.socket = _deny
     socket.create_connection = _deny
@@ -513,7 +514,7 @@ def univariate_auc(X: pd.DataFrame, y: pd.Series) -> pd.Series:
     """AUC of each feature as a single score (rank-based, handles ties)."""
     ranks = X.rank(method="average")
     pos = y.values == 1
-    n1, n0 = int(pos.sum()), int((~pos).sum())
+    n1, n0 = int(pos.sum()), int((y.values == 0).sum())
     return (ranks[pos].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)
 
 
@@ -530,7 +531,7 @@ def main(path=DEFAULT_IN):
         sys.exit(1)
     hv = validate_hand_examples()
     hv.to_csv(os.path.join(OUT_DIR, "hand_calculated_validation.csv"), index=False)
-    hv_fail = hv[~hv["passed"]]
+    hv_fail = hv[hv["passed"].eq(False)]
     print(f"Hand-calculated validation: {len(hv) - len(hv_fail)}/{len(hv)} checks passed")
     if len(hv_fail):
         print(hv_fail.drop(columns="hand_working").to_string(index=False))
@@ -567,8 +568,9 @@ def main(path=DEFAULT_IN):
     schema = {"schema_version": "week03-v1", "source_file": path, "id_columns": id_cols,
               "label_column": "label", "label_meaning": "1 = phishing, 0 = legitimate",
               "split_column": "split", "feature_count": len(schema_cols),
-              "missing_value_policy": "No missing values: every feature is defined for every URL "
-                                      "(empty or malformed strings give 0).",
+              "missing_value_policy": "No missing values in the extracted output. URL-derived metrics "
+                                      "have defined numeric values for empty or malformed inputs; "
+                                      "url_parse_valid reflects the supplied parser flag (default 1).",
               "features": schema_cols}
     with open(os.path.join(OUT_DIR, "feature_schema.json"), "w") as fh:
         json.dump(schema, fh, indent=2)
@@ -647,7 +649,7 @@ def main(path=DEFAULT_IN):
 
     # ---- summary ------------------------------------------------------------------
     L = ["# Week 03 - Lexical URL Features", "",
-         "All features were computed from URL strings offline; the network was disabled in code.", "",
+         "Features were computed from URL strings with offline suffix data; standard socket/DNS calls are blocked.", "",
          f"- Records: **{stats['records']:,}**; features: **{stats['feature_count']}** in groups {stats['feature_groups']}",
          f"- {test_msg}",
          f"- Hand-calculated validation: **{stats['hand_calculated_checks']}** checks on {len(HAND_EXAMPLES)} URLs (`hand_calculated_validation.csv`)",

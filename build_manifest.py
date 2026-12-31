@@ -16,14 +16,20 @@ Install:
 Run:
     python build_manifest.py
 Outputs (in ./output):
-    manifest.csv, stats.json, summary.md, class_balance.png, source_breakdown.png
+    manifest.csv.gz, manifest_sample.csv, label_conflicts.csv, rejected_rows.csv,
+    text_archive_titles.tar.gz, text_archive_title_conflicts.csv,
+    text_archive_validation_issues.csv,
+    url_validation_tests.csv, stats.json, summary.md, charts
 """
 
+import argparse
 import hashlib
+import ipaddress
 import json
 import os
 import re
-from urllib.parse import urlparse
+import tarfile
+from urllib.parse import urlparse, urlsplit
 
 import matplotlib
 matplotlib.use("Agg")
@@ -50,12 +56,18 @@ SOURCES = [
         "label_map": {1: 0, 0: 1},            # dataset: 1=legit, 0=phish -> ours: 1=phish
         "text_col": "Title",
     },
+]
+
+# The Mendeley page describes URL and extracted-page features, but the
+# retrieved dataset page does not state a data license. Keep it out of
+# redistributed outputs unless permission is confirmed.
+LOCAL_ONLY_SOURCES = [
     {
         "file": "data/dataset_phishing.csv",
         "source_name": "Web Page Phishing Detection (Hannousse & Yahiouche)",
         "source_url": "https://data.mendeley.com/datasets/c2gw7fy2j4/3",
         "source_date": "2021-06-25",
-        "license": "Not specified on Mendeley Data page",
+        "license": "Not specified; local analysis only pending permission",
         "url_col": "url",
         "label_col": "status",
         "label_map": {"phishing": 1, "legitimate": 0},
@@ -73,6 +85,8 @@ SOURCES = [
 
 TEXT_ARCHIVE_DIR = "text_archive"
 OUTPUT_DIR = "output"
+LOCAL_OUTPUT_DIR = "output_local"
+MAX_URL_LENGTH = 8192
 
 # tldextract in OFFLINE mode (no network call for the public suffix list)
 _extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
@@ -105,6 +119,108 @@ def split_domain(u: str):
     return domain, e.suffix
 
 
+def validate_url(value: object) -> str:
+    """Return an actionable validation error, or an empty string when valid."""
+    if value is None or (
+        pd.api.types.is_scalar(value) and bool(pd.isna(value))
+    ):
+        return "missing URL"
+    text = str(value).strip()
+    if not text:
+        return "empty URL"
+    if len(text) > MAX_URL_LENGTH:
+        return "URL exceeds maximum supported length"
+    if any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in text):
+        return "URL contains whitespace or control characters"
+
+    candidate = text if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", text) else f"http://{text}"
+    try:
+        parsed = urlsplit(candidate)
+    except ValueError:
+        return "malformed URL"
+    try:
+        if parsed.scheme.lower() not in {"http", "https"}:
+            return "unsupported URL scheme"
+        if not parsed.netloc:
+            return "missing authority"
+        if "\\" in parsed.netloc:
+            return "backslash in authority"
+        host = parsed.hostname
+        if not host:
+            return "missing host"
+        if parsed.netloc.endswith(":"):
+            return "empty port"
+        try:
+            port = parsed.port
+        except ValueError:
+            return "invalid port"
+        if port is not None and not 1 <= port <= 65535:
+            return "port out of range"
+
+        if ":" in host:
+            try:
+                ipaddress.IPv6Address(host)
+            except ValueError:
+                return "invalid IPv6 address"
+        else:
+            try:
+                ipaddress.ip_address(host)
+            except ValueError:
+                if re.fullmatch(r"[0-9.]+", host):
+                    return "invalid numeric IP address"
+                ascii_host = host.rstrip(".").encode("idna").decode("ascii").lower()
+                labels = ascii_host.split(".")
+                if len(ascii_host) > 253 or any(
+                    not label
+                    or len(label) > 63
+                    or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", label)
+                    for label in labels
+                ):
+                    return "invalid hostname"
+    except UnicodeError:
+        return "invalid internationalized hostname"
+    return ""
+
+
+URL_VALIDATION_TEST_CASES = [
+    ("missing_none", None, "missing URL"),
+    ("missing_nan", float("nan"), "missing URL"),
+    ("missing_pandas_na", pd.NA, "missing URL"),
+    ("empty", "", "empty URL"),
+    ("whitespace", "   ", "empty URL"),
+    ("valid_https", "https://example.com/path", ""),
+    ("valid_scheme_less", "example.com/path", ""),
+    ("unsupported_scheme", "ftp://example.com", "unsupported URL scheme"),
+    ("missing_authority", "https:///path", "missing authority"),
+    ("whitespace_in_host", "http://exa mple.com", "URL contains whitespace or control characters"),
+    ("broken_ipv6", "http://[2001:db8::1/", "malformed URL"),
+    ("invalid_port", "http://example.com:99999", "invalid port"),
+    ("empty_port", "http://example.com:", "empty port"),
+    ("too_long", "http://example.com/" + "a" * MAX_URL_LENGTH, "URL exceeds maximum supported length"),
+]
+
+
+def run_url_validation_tests(output_dir: str) -> None:
+    rows = []
+    for name, value, expected in URL_VALIDATION_TEST_CASES:
+        actual = validate_url(value)
+        rows.append(
+            {
+                "test": name,
+                "expected_error": expected,
+                "actual_error": actual,
+                "passed": actual == expected,
+            }
+        )
+    tests = pd.DataFrame(rows)
+    tests.to_csv(os.path.join(output_dir, "url_validation_tests.csv"), index=False)
+    failed = tests[~tests["passed"]]
+    if not failed.empty:
+        raise RuntimeError(
+            f"{len(failed)} of {len(tests)} Week 01 URL validation tests failed"
+        )
+
+
 def load_source(cfg: dict) -> pd.DataFrame:
     if not os.path.exists(cfg["file"]):
         print(f"[skip] {cfg['file']} not found")
@@ -114,7 +230,7 @@ def load_source(cfg: dict) -> pd.DataFrame:
         kwargs = {"header": None, "names": cfg["names"]}
     df = pd.read_csv(cfg["file"], low_memory=False, **kwargs)
 
-    out = pd.DataFrame({"url": df[cfg["url_col"]].astype(str)})
+    out = pd.DataFrame({"url": df[cfg["url_col"]].copy()})
     if cfg.get("label_col"):
         raw = df[cfg["label_col"]]
         if raw.dtype == object:
@@ -124,10 +240,18 @@ def load_source(cfg: dict) -> pd.DataFrame:
         out["label"] = cfg["constant_label"]
 
     if cfg.get("text_col") and cfg["text_col"] in df.columns:
-        out["_text"] = df[cfg["text_col"]].astype(str)
+        out["_text"] = df[cfg["text_col"]].map(
+            lambda value: None
+            if value is None or (
+                pd.api.types.is_scalar(value) and bool(pd.isna(value))
+            )
+            else str(value)
+        )
     else:
         out["_text"] = None
 
+    out["source_row"] = df.index + 2
+    out["source_label"] = df[cfg["label_col"]] if cfg.get("label_col") else cfg["constant_label"]
     out["source_name"] = cfg["source_name"]
     out["source_url"] = cfg.get("source_url", "")
     out["source_date"] = cfg["source_date"]
@@ -138,21 +262,54 @@ def load_source(cfg: dict) -> pd.DataFrame:
 # --------------------------------------------------------------------------
 # 3) Build manifest
 # --------------------------------------------------------------------------
-def main():
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    os.makedirs(TEXT_ARCHIVE_DIR, exist_ok=True)
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--include-unlicensed-local",
+        action="store_true",
+        help=(
+            "Include the Mendeley source in local-only outputs under output_local/. "
+            "Do not redistribute those outputs until its license is confirmed."
+        ),
+    )
+    args = parser.parse_args(argv)
+    sources = SOURCES + (LOCAL_ONLY_SOURCES if args.include_unlicensed_local else [])
+    output_dir = LOCAL_OUTPUT_DIR if args.include_unlicensed_local else OUTPUT_DIR
 
-    frames = [load_source(c) for c in SOURCES]
+    os.makedirs(output_dir, exist_ok=True)
+    os.makedirs(TEXT_ARCHIVE_DIR, exist_ok=True)
+    run_url_validation_tests(output_dir)
+
+    frames = [load_source(c) for c in sources]
     frames = [f for f in frames if len(f)]
     if not frames:
         raise SystemExit("No datasets loaded. Put CSVs in ./data and edit SOURCES.")
     df = pd.concat(frames, ignore_index=True)
     total_raw = len(df)
 
-    # drop rows with unknown label or empty URL
-    bad_label = df["label"].isna().sum()
-    df = df.dropna(subset=["label"])
-    df = df[df["url"].str.strip().ne("")]
+    label_valid = df["label"].isin([0, 1])
+    url_errors = df["url"].map(validate_url)
+    rejected_mask = ~label_valid | url_errors.ne("")
+    rejected = df.loc[rejected_mask].copy()
+    rejected["rejection_reason"] = [
+        "; ".join(reason for reason in (
+            "unmapped or missing label" if not valid_label else "",
+            url_error,
+        ) if reason)
+        for valid_label, url_error in zip(label_valid[rejected_mask], url_errors[rejected_mask])
+    ]
+    rejected[["source_row", "url", "source_label", "source_name", "source_date",
+              "license", "rejection_reason"]].to_csv(
+        os.path.join(output_dir, "rejected_rows.csv"), index=False
+    )
+    rows_dropped_unmapped_label = int((~label_valid).sum())
+    rows_rejected_missing_url = int(url_errors.eq("missing URL").sum())
+    rows_rejected_malformed_url = int(
+        url_errors.ne("").sum() - rows_rejected_missing_url
+    )
+    df = df.loc[~rejected_mask].copy()
+    if df.empty:
+        raise SystemExit("No valid labeled URLs remain after input validation.")
     df["label"] = df["label"].astype(int)
 
     # normalization, domain, match id
@@ -162,22 +319,69 @@ def main():
     df["domain"] = dom.map(lambda x: x[0])
     df["tld"] = dom.map(lambda x: x[1])
 
-    # write any text that came inside the CSVs into the archive
-    written = 0
-    for mid, txt in zip(df["match_id"], df["_text"]):
-        if isinstance(txt, str) and txt.strip() and txt != "nan":
-            path = os.path.join(TEXT_ARCHIVE_DIR, f"{mid}.txt")
-            if not os.path.exists(path):
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(txt)
-                written += 1
-    df = df.drop(columns=["_text"])
+    # Write only the first non-empty source title for each URL, in input order.
+    # Duplicate URLs can have different Title values; those are reported below.
+    text_rows = df[
+        df["_text"].map(lambda value: isinstance(value, str) and bool(value.strip()))
+    ].copy()
+    title_variants = text_rows.groupby("match_id")["_text"].nunique()
+    title_conflict_ids = set(title_variants[title_variants > 1].index)
+    title_conflicts = text_rows[text_rows["match_id"].isin(title_conflict_ids)][
+        ["match_id", "url", "_text", "source_name", "source_row"]
+    ].rename(columns={"_text": "source_title"})
+    title_conflicts.to_csv(
+        os.path.join(output_dir, "text_archive_title_conflicts.csv"), index=False
+    )
 
-    # duplicates (same normalized URL)
-    dup_count = int(df.duplicated("match_id").sum())
+    written = 0
+    expected_titles = text_rows.drop_duplicates("match_id", keep="first")
+    for mid, txt in zip(expected_titles["match_id"], expected_titles["_text"]):
+        path = os.path.join(TEXT_ARCHIVE_DIR, f"{mid}.txt")
+        if not os.path.exists(path):
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(txt)
+            written += 1
+
+    archive_issues = []
+    for mid, url, expected_text in expected_titles[
+        ["match_id", "url", "_text"]
+    ].itertuples(index=False, name=None):
+        path = os.path.join(TEXT_ARCHIVE_DIR, f"{mid}.txt")
+        if not os.path.isfile(path):
+            archive_issues.append({"match_id": mid, "url": url, "issue": "missing file"})
+            continue
+        with open(path, encoding="utf-8") as fh:
+            archived = fh.read()
+        if not archived.strip():
+            issue = "empty file"
+        elif archived != expected_text:
+            issue = "content differs from first non-empty source title"
+        else:
+            continue
+        archive_issues.append({"match_id": mid, "url": url, "issue": issue})
+    pd.DataFrame(archive_issues, columns=["match_id", "url", "issue"]).to_csv(
+        os.path.join(output_dir, "text_archive_validation_issues.csv"), index=False
+    )
+    if archive_issues:
+        raise RuntimeError(
+            f"{len(archive_issues)} archived title files failed exact source-text validation"
+        )
+
+    all_source_match_ids = set(df["match_id"])
+    # Quarantine every URL whose source rows disagree on the binary label.
     conflicting = df.groupby("match_id")["label"].nunique()
     conflicting_ids = set(conflicting[conflicting > 1].index)
+    conflict_rows = df[df["match_id"].isin(conflicting_ids)][
+        ["match_id", "url", "label", "source_name", "source_date", "license", "source_url"]
+    ]
+    conflict_rows.to_csv(os.path.join(output_dir, "label_conflicts.csv"), index=False)
+    conflict_row_count = int(len(conflict_rows))
+    df = df[~df["match_id"].isin(conflicting_ids)].copy()
+
+    # Remove same-label duplicate URLs after quarantining conflicting IDs.
+    dup_count = int(df.duplicated("match_id").sum())
     df = df.drop_duplicates("match_id", keep="first").reset_index(drop=True)
+    df = df.drop(columns=["_text", "source_row", "source_label"])
 
     # matching with archived text
     text_ids = {f[:-4] for f in os.listdir(TEXT_ARCHIVE_DIR) if f.endswith(".txt")}
@@ -191,14 +395,28 @@ def main():
             "label", "source_name", "source_date", "license", "source_url",
             "text_available", "text_file"]
     df = df[cols]
-    df.to_csv(os.path.join(OUTPUT_DIR, "manifest.csv"), index=False)
+    archive_path = os.path.join(output_dir, "text_archive_titles.tar.gz")
+    with tarfile.open(archive_path, "w:gz") as archive:
+        for match_id in df.loc[df["text_available"], "match_id"]:
+            archive.add(
+                os.path.join(TEXT_ARCHIVE_DIR, f"{match_id}.txt"),
+                arcname=f"{match_id}.txt",
+                recursive=False,
+            )
+    df.to_csv(os.path.join(output_dir, "manifest.csv"), index=False)
+    df.to_csv(
+        os.path.join(output_dir, "manifest.csv.gz"),
+        index=False,
+        compression="gzip",
+    )
+    df.head(5000).to_csv(os.path.join(output_dir, "manifest_sample.csv"), index=False)
 
     # ----------------------------------------------------------------------
     # 4) Statistics
     # ----------------------------------------------------------------------
     matched = int(df["text_available"].sum())
     unmatched = int((~df["text_available"]).sum())
-    orphan_texts = len(text_ids - set(df["match_id"]))
+    orphan_texts = len(text_ids - all_source_match_ids)
 
     lab = df["label"].value_counts().to_dict()
     n_phish, n_legit = int(lab.get(1, 0)), int(lab.get(0, 0))
@@ -212,9 +430,12 @@ def main():
 
     stats = {
         "raw_rows_loaded": int(total_raw),
-        "rows_dropped_unmapped_label": int(bad_label),
+        "rows_dropped_unmapped_label": rows_dropped_unmapped_label,
+        "rows_rejected_missing_url": rows_rejected_missing_url,
+        "rows_rejected_malformed_url": rows_rejected_malformed_url,
         "duplicate_urls_removed": dup_count,
         "urls_with_conflicting_labels": len(conflicting_ids),
+        "conflicting_source_rows_quarantined": conflict_row_count,
         "final_records": int(len(df)),
         "phishing": n_phish,
         "legitimate": n_legit,
@@ -225,10 +446,16 @@ def main():
         "matched_pct": round(100 * matched / max(len(df), 1), 2),
         "orphan_text_files": orphan_texts,
         "text_files_written_from_csv": written,
+        "text_archive_files_expected": int(len(expected_titles)),
+        "text_archive_files_exactly_verified": int(len(expected_titles) - len(archive_issues)),
+        "text_archive_validation_issues": len(archive_issues),
+        "text_archive_bundle_files": int(df["text_available"].sum()),
+        "urls_with_multiple_source_titles": len(title_conflict_ids),
         "unique_domains": int(df["domain"].nunique()),
         "domains_in_both_classes": domains_both,
+        "mendeley_source_included": bool(args.include_unlicensed_local),
     }
-    with open(os.path.join(OUTPUT_DIR, "stats.json"), "w") as fh:
+    with open(os.path.join(output_dir, "stats.json"), "w") as fh:
         json.dump(stats, fh, indent=2)
 
     # ----------------------------------------------------------------------
@@ -241,7 +468,7 @@ def main():
     for i, v in enumerate([n_legit, n_phish]):
         ax.text(i, v, f"{v:,}", ha="center", va="bottom")
     fig.tight_layout()
-    fig.savefig(os.path.join(OUTPUT_DIR, "class_balance.png"), dpi=150)
+    fig.savefig(os.path.join(output_dir, "class_balance.png"), dpi=150)
     plt.close(fig)
 
     if len(per_source):
@@ -251,7 +478,7 @@ def main():
         ax.set_xlabel("")
         plt.xticks(rotation=20, ha="right")
         plt.tight_layout()
-        plt.savefig(os.path.join(OUTPUT_DIR, "source_breakdown.png"), dpi=150)
+        plt.savefig(os.path.join(output_dir, "source_breakdown.png"), dpi=150)
         plt.close()
 
     # ----------------------------------------------------------------------
@@ -277,7 +504,7 @@ def main():
         lines.append(f"- **{k.replace('_', ' ')}**: {v:,}" if isinstance(v, int)
                      else f"- **{k.replace('_', ' ')}**: {v}")
     lines += ["", "## Records by source and class", "", per_source.to_markdown(), ""]
-    with open(os.path.join(OUTPUT_DIR, "summary.md"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(output_dir, "summary.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
 
     print(json.dumps(stats, indent=2))

@@ -1,0 +1,10 @@
+analysis,parameter,records_retained,records_removed,phishing_pct,campaign_templates,generic_templates_skipped,phishing_urls_linked
+max_urls_per_domain,1,175467,10540,24.76,,,
+max_urls_per_domain,3,178817,7190,26.14,,,
+max_urls_per_domain,5,179741,6266,26.52,,,
+max_urls_per_domain,10,180712,5295,26.92,,,
+max_urls_per_domain,20,181678,4329,27.3,,,
+max_domains_per_campaign_template,10,179741,,26.52,622,83,1949
+max_domains_per_campaign_template,25,179741,,26.52,682,23,2949
+max_domains_per_campaign_template,50,179741,,26.52,693,12,3368
+max_domains_per_campaign_template,100,179741,,26.52,698,7,3718

@@ -4,8 +4,7 @@
 
 | Source | Source date | License | Records | Link |
 |---|---|---|---|---|
-| PhiUSIIL (UCI) | 2024-03-03 | CC BY 4.0 | 231,546 | https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset |
-| Web Page Phishing Detection (Hannousse & Yahiouche) | 2021-06-25 | Not specified on Mendeley Data page | 10,793 | https://data.mendeley.com/datasets/c2gw7fy2j4/3 |
+| PhiUSIIL (UCI) | 2024-03-03 | CC BY 4.0 | 231,503 | https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset |
 
 All data was downloaded manually and processed offline. No URL in the manifest was visited or fetched.
 
@@ -15,26 +14,34 @@ PhiUSIIL (UCI) text snippets come from the `Title` column (page titles, not full
 
 ## Key numbers
 
-- **raw rows loaded**: 247,225
+- **raw rows loaded**: 235,795
 - **rows dropped unmapped label**: 0
-- **duplicate urls removed**: 4,886
+- **rows rejected missing url**: 0
+- **rows rejected malformed url**: 0
+- **duplicate urls removed**: 4,206
 - **urls with conflicting labels**: 43
-- **final records**: 242,339
-- **phishing**: 101,976
-- **legitimate**: 140,363
-- **phishing pct**: 42.08
-- **imbalance ratio legit to phish**: 1.376
-- **matched url text**: 231,546
-- **unmatched urls no text**: 10,793
-- **matched pct**: 95.55
+- **conflicting source rows quarantined**: 86
+- **final records**: 231,503
+- **phishing**: 96,696
+- **legitimate**: 134,807
+- **phishing pct**: 41.77
+- **imbalance ratio legit to phish**: 1.394
+- **matched url text**: 231,503
+- **unmatched urls no text**: 0
+- **matched pct**: 100.0
 - **orphan text files**: 0
 - **text files written from csv**: 0
-- **unique domains**: 181,291
-- **domains in both classes**: 138
+- **text archive files expected**: 231,546
+- **text archive files exactly verified**: 231,546
+- **text archive validation issues**: 0
+- **text archive bundle files**: 231,503
+- **urls with multiple source titles**: 1,060
+- **unique domains**: 175,467
+- **domains in both classes**: 77
+- **mendeley source included**: 0
 
 ## Records by source and class
 
-|                                                                       |   legitimate |   phishing |
-|:----------------------------------------------------------------------|-------------:|-----------:|
-| ('PhiUSIIL (UCI)', '2024-03-03')                                      |       134825 |      96721 |
-| ('Web Page Phishing Detection (Hannousse & Yahiouche)', '2021-06-25') |         5538 |       5255 |
+|                                  |   legitimate |   phishing |
+|:---------------------------------|-------------:|-----------:|
+| ('PhiUSIIL (UCI)', '2024-03-03') |       134807 |      96696 |

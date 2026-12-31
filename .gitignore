@@ -2,3 +2,4 @@ data/
 text_archive/
 __pycache__/
 output/manifest.csv
+output_local/

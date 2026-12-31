@@ -1,0 +1,15 @@
+test,expected_error,actual_error,passed
+missing_none,missing URL,missing URL,True
+missing_nan,missing URL,missing URL,True
+missing_pandas_na,missing URL,missing URL,True
+empty,empty URL,empty URL,True
+whitespace,empty URL,empty URL,True
+valid_https,,,True
+valid_scheme_less,,,True
+unsupported_scheme,unsupported URL scheme,unsupported URL scheme,True
+missing_authority,missing authority,missing authority,True
+whitespace_in_host,URL contains whitespace or control characters,URL contains whitespace or control characters,True
+broken_ipv6,malformed URL,malformed URL,True
+invalid_port,invalid port,invalid port,True
+empty_port,empty port,empty port,True
+too_long,URL exceeds maximum supported length,URL exceeds maximum supported length,True
