@@ -6,14 +6,14 @@
 
 ## 1. Objective
 
-Implement lexical feature extraction for URL length, token counts, delimiters and character distributions; validate it against hand-calculated examples; and save a numeric feature schema. All features are computed from the URL **string only**. No URL was visited, resolved or fetched, and the network is disabled in code.
+Implement lexical feature extraction for URL length, token counts, delimiters and character distributions; validate it against hand-calculated examples; and save a numeric feature schema. All features are computed from the URL **string only**. No URL was visited, DNS-resolved or fetched. The script blocks standard socket/DNS entry points and uses offline public-suffix data.
 
 ## 2. Input and method
 
-- **Input:** the Week 02 manifest (`output_week02/manifest_week02.csv.gz`), 187,394 deduplicated records with grouped train/validation/test splits (131,176 / 28,109 / 28,109).
-- **Extraction:** one function turns a URL string into a fixed set of numeric features. It never raises an error: empty, malformed or very long strings produce valid rows (empty strings give zeros).
+- **Input:** the Week 02 public manifest (`output_week02/manifest_week02.csv.gz`), 179,741 UCI-only records after Week 01 conflict quarantine and Week 02 deduplication/capping, with grouped train/validation/test splits (125,819 / 26,961 / 26,961).
+- **Extraction:** one function turns a URL string into a fixed set of numeric features. The tested empty, malformed and very long inputs produce complete feature rows. URL-derived measures use defined numeric values when input parts are absent; `url_parse_valid` carries the Week 02 parser flag (or defaults to 1 when no flag is supplied).
 - **Host handling:** the normalized host from Week 02 (`parsed_host`) is used when available, and the registered domain/subdomain split uses an offline public-suffix list.
-- The 3 URLs flagged invalid in Week 02 are kept, with `url_parse_valid = 0`.
+- No invalid URLs remain in this validated input; `url_parse_valid` is therefore constant in this dataset.
 
 ## 3. Feature set (69 features)
 
@@ -49,7 +49,7 @@ Worked example, `http://a.com`:
 
 Worked example, `https://secure.example.com/login.php?user=bob&id=42`: length = 8 + 18 + 10 + 1 + 14 = **51**; letters = 38; digits = 2; special characters = 11 (`:` 1, `/` 3, `.` 3, `?` 1, `=` 2, `&` 1); tokens = 10. The script reproduces all of these.
 
-Additional automated tests cover robustness (empty, `None`, broken IPv6, spaces, control characters, a 5,000-character string) and confirm that the network kill-switch blocks DNS lookups. All passed.
+Additional automated tests cover robustness (empty, `None`, broken IPv6, spaces, control characters, a 5,000-character string) and confirm that the socket/DNS kill-switch blocks DNS lookups. All passed.
 
 ## 5. Numeric feature schema
 
@@ -59,19 +59,20 @@ Saved as `feature_schema.json` and `feature_schema.csv`. For each of the 69 feat
 |---|---|
 | Features in schema / in saved file | 69 / 69 |
 | Missing values | 0 |
-| Constant (zero-variance) features | none |
+| Constant (zero-variance) features | `ext_is_executable`, `url_parse_valid` |
 | Schema matches saved file | yes |
-| Run time on 187,394 records | about 33 seconds |
+| Run time on 179,741 records | 31.4 seconds |
 
 The feature file (`lexical_features.csv.gz`) holds `record_id`, `match_id`, `label`, `split` and the 69 numeric features, and is linked back to the manifest by those IDs.
 
 ## 6. Findings
 
-Single-feature separation (|AUC − 0.5| × 2) was computed on the **train split only**, so validation and test stay untouched. Strongest features: `is_https` (0.73), `n_slashes` (0.37), `path_length` (0.37), `n_special` and `n_delimiters` (0.31), `lower_ratio` (0.28), `path_depth` (0.28), `path_entropy` (0.27). Directions and means for all features are in `feature_summary.csv`.
+Single-feature separation (|AUC − 0.5| × 2) was computed on the **train split only**, so validation and test stay untouched. Strongest features: `is_https` (0.7478), `n_slashes` (0.3631), `path_length` (0.3630), `n_special` and `n_delimiters` (0.2903), `lower_ratio` (0.2723), `letter_ratio` (0.2723), `path_depth` (0.2512), `path_entropy` (0.2512). Directions and means for all features are in `feature_summary.csv`.
 
-1. **`is_https` is by far the strongest single feature.** This is probably a property of these two datasets (how their legitimate and phishing URLs were collected) rather than a general rule, because real phishing sites increasingly use HTTPS. A model that leans on it may generalize poorly, so it should be tested with and without this feature in the model-comparison weeks.
+1. **`is_https` is by far the strongest single feature.** In this UCI-only subset, its train mean is 1.0 for legitimate URLs and 0.2522 for phishing URLs (`higher_in=legitimate`). This likely reflects how the source data was collected rather than a general safety rule. A model that leans on it may generalize poorly, so it should be tested with and without this feature in the model-comparison weeks.
 2. **Path-related features separate the classes next** (slashes, path length, depth, entropy, tokens), meaning URLs in the two classes differ in how much path they carry.
-3. **Redundancy:** 8 feature pairs have |r| > 0.95 (for example `host_n_dots` / `host_label_count` at 1.0, `special_ratio` / `delimiter_ratio` at 0.999, `n_special` / `n_delimiters` at 0.998). Nothing was removed this week; these are candidates for pruning before linear models or for interpreting importance scores.
+3. **Redundancy:** 14 feature pairs have |r| > 0.95 (including `n_special` / `n_delimiters`, `letter_ratio` / `lower_ratio`, `special_ratio` / `delimiter_ratio`, and `host_n_dots` / `host_label_count`, all at 1.0). Nothing was removed this week; these are candidates for pruning before linear models or for interpreting importance scores.
+4. **Constant features:** `url_parse_valid` is constant because Week 01 rejects malformed URLs before producing the public manifest; `ext_is_executable` has no positive examples in this dataset. Keep these visible in the schema, but exclude or reassess them before modeling.
 
 ## 7. Limitations
 
@@ -84,14 +85,14 @@ Single-feature separation (|AUC − 0.5| × 2) was computed on the **train split
 
 - Domain-related attributes (registered domain, TLD statistics) and structured-model baselines with grouped splits.
 - Remove or keep the correlated pairs deliberately, and test the model with and without `is_https`.
-- Report precision, recall and false-alarm rate, not accuracy alone, given the 27% phishing share after deduplication.
+- Report precision, recall and false-alarm rate, not accuracy alone, given the 26.52% phishing share after deduplication.
 
 ## 9. Deliverables
 
 | File | Description |
 |---|---|
 | `week03_lexical_features.py` | Offline feature extraction, tests, validation and schema |
-| `output_week03/lexical_features.csv.gz` | 187,394 rows with 69 numeric features |
+| `output_week03/lexical_features.csv.gz` | 179,741 rows with 69 numeric features |
 | `output_week03/feature_schema.json`, `feature_schema.csv` | Numeric feature schema |
 | `output_week03/hand_calculated_validation.csv` | Hand-calculated examples vs script output |
 | `output_week03/feature_dictionary.csv`, `feature_summary.csv` | Descriptions and class statistics |

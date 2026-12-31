@@ -13,6 +13,7 @@ from collections.abc import Callable
 from urllib.parse import parse_qsl, urlsplit
 
 import pandas as pd
+import tldextract
 
 
 DEFAULT_INPUT = Path("output/manifest.csv.gz")
@@ -22,6 +23,7 @@ MAX_CAMPAIGN_DOMAINS = 50
 MAX_URLS_PER_DOMAIN = 5
 SPLIT_NAMES = ("train", "val", "test")
 SPLIT_RATIOS = {"train": 0.70, "val": 0.15, "test": 0.15}
+_extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
 
 
 def _decode_obfuscated_ipv4(host: str) -> str | None:
@@ -94,6 +96,21 @@ def _normalize_host(host: str) -> str:
     return ascii_host
 
 
+def _canonical_domain_key(host: str) -> str:
+    """Return one normalized registrable-domain or IP key for grouping."""
+    host = host.strip("[]").lower().rstrip(".")
+    if not host:
+        return ""
+    try:
+        return f"ip:{ipaddress.ip_address(host).compressed}"
+    except ValueError:
+        pass
+
+    extracted = _extract(host)
+    registrable = ".".join(part for part in (extracted.domain, extracted.suffix) if part)
+    return registrable or host
+
+
 def _path_template(path: str) -> str:
     if not path:
         return "/"
@@ -123,13 +140,18 @@ def parse_url_locally(value: object) -> dict[str, object]:
         "error": "",
     }
     try:
-        text = "" if value is None else str(value).strip()
+        missing = value is None or (
+            pd.api.types.is_scalar(value) and bool(pd.isna(value))
+        )
+        if missing:
+            raise ValueError("missing URL")
+        text = str(value).strip()
         if not text:
             raise ValueError("empty URL")
         if len(text) > MAX_URL_LENGTH:
             raise ValueError("URL exceeds maximum supported length")
-        if any(ord(char) < 32 or ord(char) == 127 for char in text):
-            raise ValueError("URL contains control characters")
+        if any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in text):
+            raise ValueError("URL contains whitespace or control characters")
 
         candidate = text if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", text) else f"http://{text}"
         parsed = urlsplit(candidate)
@@ -144,6 +166,8 @@ def parse_url_locally(value: object) -> dict[str, object]:
         if not raw_host:
             raise ValueError("missing host")
         host = _normalize_host(raw_host)
+        if parsed.netloc.endswith(":"):
+            raise ValueError("empty port")
         port = parsed.port
         if port is not None and not 1 <= port <= 65535:
             raise ValueError("port out of range")
@@ -167,13 +191,19 @@ def parse_url_locally(value: object) -> dict[str, object]:
 
 
 PARSER_TEST_CASES: list[tuple[str, object, bool, str]] = [
+    ("missing None", None, False, ""),
+    ("missing NaN", float("nan"), False, ""),
+    ("missing pandas NA", pd.NA, False, ""),
     ("empty", "", False, ""),
     ("whitespace", "   ", False, ""),
     ("https URL", "https://example.com/a", True, "example.com"),
     ("scheme-less URL", "example.com/path", True, "example.com"),
     ("uppercase www", "HTTPS://WWW.Example.COM:443/a", True, "example.com"),
     ("port", "http://example.com:8080/a", True, "example.com"),
+    ("empty port", "http://example.com:/a", False, ""),
+    ("port zero", "http://example.com:0/a", False, ""),
     ("userinfo", "https://paypal.com@evil.com/login", True, "evil.com"),
+    ("whitespace in path", "https://example.com/a b", False, ""),
     ("consecutive dots", "http://a..b.com", False, ""),
     ("non-numeric port", "http://example.com:abc/", False, ""),
     ("oversized port", "http://example.com:99999/", False, ""),
@@ -183,6 +213,7 @@ PARSER_TEST_CASES: list[tuple[str, object, bool, str]] = [
     ("hxxp scheme", "hxxp://evil.com", False, ""),
     ("defanged host", "hxxp://evil[.]com", False, ""),
     ("long path", "https://example.com/" + "a" * 3000, True, "example.com"),
+    ("URL exceeds limit", "https://example.com/" + "a" * MAX_URL_LENGTH, False, ""),
     ("decimal IPv4", "http://2130706433/", True, "127.0.0.1"),
     ("hex IPv4", "http://0x7f000001/", True, "127.0.0.1"),
     ("octal IPv4", "http://0177.0.0.1/", True, "127.0.0.1"),
@@ -203,8 +234,16 @@ PARSER_TEST_CASES: list[tuple[str, object, bool, str]] = [
     ("control character", "http://exa\nmple.com/", False, ""),
 ]
 
+DOMAIN_KEY_TEST_CASES = [
+    ("www host", "WWW.Example.COM.", "example.com"),
+    ("co uk suffix", "shop.example.co.uk", "example.co.uk"),
+    ("IPv4", "127.0.0.1", "ip:127.0.0.1"),
+    ("IPv6", "[2001:0db8::1]", "ip:2001:db8::1"),
+    ("single label", "localhost", "localhost"),
+]
 
-def run_parser_tests(output_dir: Path) -> int:
+
+def run_parser_tests(output_dir: Path) -> tuple[int, int]:
     rows = []
     failures = 0
     for name, value, expected_valid, expected_host in PARSER_TEST_CASES:
@@ -228,7 +267,70 @@ def run_parser_tests(output_dir: Path) -> int:
     pd.DataFrame(rows).to_csv(output_dir / "parser_tests.csv", index=False)
     if failures:
         raise RuntimeError(f"{failures} of {len(rows)} local URL parser tests failed")
-    return len(rows)
+
+    domain_rows = []
+    for name, host, expected in DOMAIN_KEY_TEST_CASES:
+        actual = _canonical_domain_key(host)
+        passed = actual == expected
+        failures += not passed
+        domain_rows.append(
+            {
+                "test": name,
+                "host": host,
+                "expected_domain_key": expected,
+                "actual_domain_key": actual,
+                "passed": passed,
+            }
+        )
+    pd.DataFrame(domain_rows).to_csv(output_dir / "domain_key_tests.csv", index=False)
+    if failures:
+        raise RuntimeError("Domain normalization tests failed")
+    return len(rows), len(domain_rows)
+
+
+def write_threshold_sensitivity(frame: pd.DataFrame, output_dir: Path) -> dict[str, int]:
+    """Write observed record/template impact for nearby cap and campaign limits."""
+    rows = []
+    for cap in (1, 3, 5, 10, 20):
+        retained = frame.groupby("_domain_key", sort=False).cumcount() < cap
+        subset = frame.loc[retained]
+        rows.append(
+            {
+                "analysis": "max_urls_per_domain",
+                "parameter": cap,
+                "records_retained": len(subset),
+                "records_removed": len(frame) - len(subset),
+                "phishing_pct": round(100 * subset["label"].mean(), 2),
+                "campaign_templates": "",
+                "generic_templates_skipped": "",
+                "phishing_urls_linked": "",
+            }
+        )
+
+    cap_mask = frame.groupby("_domain_key", sort=False).cumcount() < MAX_URLS_PER_DOMAIN
+    capped = frame.loc[cap_mask]
+    phishing = capped[capped["label"].eq(1) & capped["url_parse_valid"]]
+    template_domains = phishing.groupby("url_path_template")["_domain_key"].nunique()
+    for limit in (10, 25, 50, 100):
+        selected = template_domains[template_domains.between(2, limit, inclusive="both")]
+        linked_urls = phishing[phishing["url_path_template"].isin(selected.index)]
+        rows.append(
+            {
+                "analysis": "max_domains_per_campaign_template",
+                "parameter": limit,
+                "records_retained": len(capped),
+                "records_removed": "",
+                "phishing_pct": round(100 * capped["label"].mean(), 2),
+                "campaign_templates": len(selected),
+                "generic_templates_skipped": int((template_domains > limit).sum()),
+                "phishing_urls_linked": len(linked_urls),
+            }
+        )
+    pd.DataFrame(rows).to_csv(output_dir / "threshold_sensitivity.csv", index=False)
+    return {
+        "single_domain_templates_excluded": int((template_domains == 1).sum()),
+        "templates_observed_on_multiple_domains": int((template_domains >= 2).sum()),
+    }
 
 
 def _make_union_find() -> tuple[
@@ -322,7 +424,7 @@ def process_manifest(input_path: Path, output_dir: Path, seed: int = 2026) -> di
     if not input_path.is_file():
         raise FileNotFoundError(f"Input manifest not found: {input_path}")
     output_dir.mkdir(parents=True, exist_ok=True)
-    parser_test_count = run_parser_tests(output_dir)
+    parser_test_count, domain_key_test_count = run_parser_tests(output_dir)
 
     frame = pd.read_csv(input_path, compression="infer", low_memory=False)
     missing = {"url", "label"} - set(frame.columns)
@@ -342,15 +444,18 @@ def process_manifest(input_path: Path, output_dir: Path, seed: int = 2026) -> di
     frame["url_path_template"] = parsed["path_template"]
     frame["query_keys"] = parsed["query_keys"]
     frame["url_parse_valid"] = parsed["valid"]
-
-    if "domain" in frame.columns:
-        supplied_domain = frame["domain"].fillna("").astype(str).str.strip().str.lower()
-    else:
-        supplied_domain = pd.Series("", index=frame.index)
-    frame["_domain_key"] = supplied_domain.where(supplied_domain.ne(""), frame["parsed_host"])
-    frame.loc[frame["_domain_key"].eq(""), "_domain_key"] = frame.loc[
-        frame["_domain_key"].eq(""), "_record_order"
+    frame["_domain_key"] = frame["parsed_host"].map(_canonical_domain_key)
+    invalid_rows = ~frame["url_parse_valid"]
+    frame.loc[invalid_rows, "_domain_key"] = frame.loc[
+        invalid_rows, "_record_order"
     ].map(lambda order: f"__invalid_record_{order}")
+    unkeyed_rows = frame["_domain_key"].eq("")
+    frame.loc[unkeyed_rows, "_domain_key"] = frame.loc[
+        unkeyed_rows, "_record_order"
+    ].map(lambda order: f"__unkeyed_record_{order}")
+    frame["normalized_domain"] = frame["_domain_key"].where(
+        frame["url_parse_valid"], ""
+    )
 
     dedupe_keys = []
     for domain, label, template, query_keys, is_valid, order in zip(
@@ -375,6 +480,7 @@ def process_manifest(input_path: Path, output_dir: Path, seed: int = 2026) -> di
     duplicate_count = int(frame.duplicated("_dedupe_key").sum())
     frame = frame.drop_duplicates("_dedupe_key", keep="first").copy()
 
+    threshold_stats = write_threshold_sensitivity(frame, output_dir)
     before_cap = len(frame)
     frame["_domain_order"] = frame.groupby("_domain_key", sort=False).cumcount()
     frame = frame[frame["_domain_order"] < MAX_URLS_PER_DOMAIN].copy()
@@ -406,8 +512,9 @@ def process_manifest(input_path: Path, output_dir: Path, seed: int = 2026) -> di
     group_split = _assign_group_splits(frame, seed)
     frame["split"] = frame["_group_id"].map(group_split)
 
+    valid_rows = frame[frame["url_parse_valid"]]
     domain_leakage = int(
-        frame.groupby("_domain_key")["split"].nunique().gt(1).sum()
+        valid_rows.groupby("_domain_key")["split"].nunique().gt(1).sum()
     )
     campaign_rows = frame[frame["campaign_id"].ne("")]
     campaign_leakage = int(
@@ -428,13 +535,17 @@ def process_manifest(input_path: Path, output_dir: Path, seed: int = 2026) -> di
         "input_records": int(len(parsed_rows)),
         "parser_tests_passed": parser_test_count,
         "parser_tests_failed": 0,
+        "domain_key_tests_passed": domain_key_test_count,
         "invalid_urls_retained": int((~frame["url_parse_valid"]).sum()),
         "duplicate_records_removed": duplicate_count,
         "records_removed_by_domain_cap": capped_count,
         "max_urls_per_domain": MAX_URLS_PER_DOMAIN,
         "records_after_dedup_and_cap": int(len(frame)),
-        "unique_domains_after_cap": int(frame["_domain_key"].nunique()),
+        "unique_domains_after_cap": int(
+            frame.loc[frame["url_parse_valid"], "_domain_key"].nunique()
+        ),
         "campaign_templates": len(campaign_templates),
+        **threshold_stats,
         "campaigns_generic_over_domain_limit": int(
             (template_domains > MAX_CAMPAIGN_DOMAINS).sum()
         ),

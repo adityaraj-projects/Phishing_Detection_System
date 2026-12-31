@@ -9,16 +9,16 @@
   "label_meaning": "1 = phishing, 0 = legitimate",
   "split_column": "split",
   "feature_count": 69,
-  "missing_value_policy": "No missing values: every feature is defined for every URL (empty or malformed strings give 0).",
+  "missing_value_policy": "No missing values in the extracted output. URL-derived metrics have defined numeric values for empty or malformed inputs; url_parse_valid reflects the supplied parser flag (default 1).",
   "features": [
     {
       "order": 1,
       "feature": "url_length",
       "group": "length",
       "dtype": "integer",
-      "min": 12.0,
+      "min": 14.0,
       "max": 5795.0,
-      "mean": 31.3466,
+      "mean": 30.2286,
       "description": "Total characters in the URL string"
     },
     {
@@ -27,8 +27,8 @@
       "group": "length",
       "dtype": "integer",
       "min": 4.0,
-      "max": 175.0,
-      "mean": 15.7593,
+      "max": 110.0,
+      "mean": 15.7245,
       "description": "Characters in the hostname"
     },
     {
@@ -38,7 +38,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 4248.0,
-      "mean": 2.5937,
+      "mean": 1.684,
       "description": "Characters in the path"
     },
     {
@@ -47,8 +47,8 @@
       "group": "length",
       "dtype": "integer",
       "min": 0.0,
-      "max": 1585.0,
-      "mean": 1.5251,
+      "max": 1216.0,
+      "mean": 1.2744,
       "description": "Characters in the query string"
     },
     {
@@ -58,7 +58,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 5687.0,
-      "mean": 0.076,
+      "mean": 0.0784,
       "description": "Characters in the #fragment"
     },
     {
@@ -68,7 +68,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 57.0,
-      "mean": 10.8653,
+      "mean": 10.8869,
       "description": "Length of the registered domain name (without suffix)"
     },
     {
@@ -78,7 +78,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 26.0,
-      "mean": 3.1422,
+      "mean": 3.1447,
       "description": "Length of the public suffix (e.g. 'co.uk' = 5)"
     },
     {
@@ -87,8 +87,8 @@
       "group": "length",
       "dtype": "integer",
       "min": 0.0,
-      "max": 141.0,
-      "mean": 0.67,
+      "max": 95.0,
+      "mean": 0.6211,
       "description": "Length of the subdomain part"
     },
     {
@@ -98,7 +98,7 @@
       "dtype": "integer",
       "min": 1.0,
       "max": 99.0,
-      "mean": 2.1576,
+      "mean": 2.1477,
       "description": "Number of '.' in the URL"
     },
     {
@@ -108,7 +108,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 286.0,
-      "mean": 0.2057,
+      "mean": 0.1704,
       "description": "Number of '-' in the URL"
     },
     {
@@ -118,7 +118,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 86.0,
-      "mean": 0.0318,
+      "mean": 0.0226,
       "description": "Number of '_' in the URL"
     },
     {
@@ -128,7 +128,7 @@
       "dtype": "integer",
       "min": 2.0,
       "max": 68.0,
-      "mean": 2.2983,
+      "mean": 2.2097,
       "description": "Number of '/' in the URL"
     },
     {
@@ -138,7 +138,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 2011.0,
-      "mean": 0.8834,
+      "mean": 0.7304,
       "description": "Number of digit characters"
     },
     {
@@ -148,7 +148,7 @@
       "dtype": "integer",
       "min": 4.0,
       "max": 4998.0,
-      "mean": 24.6319,
+      "mean": 23.8332,
       "description": "Number of letters"
     },
     {
@@ -157,8 +157,8 @@
       "group": "count",
       "dtype": "integer",
       "min": 0.0,
-      "max": 649.0,
-      "mean": 0.0906,
+      "max": 7.0,
+      "mean": 0.0,
       "description": "Number of uppercase letters"
     },
     {
@@ -168,7 +168,7 @@
       "dtype": "integer",
       "min": 4.0,
       "max": 775.0,
-      "mean": 5.8312,
+      "mean": 5.6649,
       "description": "Number of non-alphanumeric characters"
     },
     {
@@ -178,7 +178,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 4.0,
-      "mean": 0.0037,
+      "mean": 0.003,
       "description": "Number of '@'"
     },
     {
@@ -188,7 +188,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 3.0,
-      "mean": 0.0204,
+      "mean": 0.0169,
       "description": "Number of '?'"
     },
     {
@@ -198,7 +198,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 176.0,
-      "mean": 0.0438,
+      "mean": 0.0372,
       "description": "Number of '='"
     },
     {
@@ -208,7 +208,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 50.0,
-      "mean": 0.0239,
+      "mean": 0.0201,
       "description": "Number of '&'"
     },
     {
@@ -218,7 +218,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 149.0,
-      "mean": 0.0211,
+      "mean": 0.0171,
       "description": "Number of '%'"
     },
     {
@@ -238,7 +238,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 9.0,
-      "mean": 0.0007,
+      "mean": 0.0003,
       "description": "Number of '~'"
     },
     {
@@ -248,7 +248,7 @@
       "dtype": "integer",
       "min": 1.0,
       "max": 17.0,
-      "mean": 1.003,
+      "mean": 1.0024,
       "description": "Number of ':'"
     },
     {
@@ -258,7 +258,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 3.0,
-      "mean": 0.0006,
+      "mean": 0.0005,
       "description": "Occurrences of '//' inside the path"
     },
     {
@@ -267,8 +267,8 @@
       "group": "ratio",
       "dtype": "float",
       "min": 0.0,
-      "max": 0.7239,
-      "mean": 0.0119,
+      "max": 0.6842,
+      "mean": 0.0106,
       "description": "Digits / URL length"
     },
     {
@@ -278,7 +278,7 @@
       "dtype": "float",
       "min": 0.1429,
       "max": 0.9444,
-      "mean": 0.79,
+      "mean": 0.791,
       "description": "Letters / URL length"
     },
     {
@@ -288,7 +288,7 @@
       "dtype": "float",
       "min": 0.0059,
       "max": 0.4493,
-      "mean": 0.1981,
+      "mean": 0.1984,
       "description": "Non-alphanumeric characters / URL length"
     },
     {
@@ -297,8 +297,8 @@
       "group": "ratio",
       "dtype": "float",
       "min": 0.0,
-      "max": 0.6142,
-      "mean": 0.0007,
+      "max": 0.07,
+      "mean": 0.0,
       "description": "Uppercase letters / URL length"
     },
     {
@@ -306,9 +306,9 @@
       "feature": "lower_ratio",
       "group": "ratio",
       "dtype": "float",
-      "min": 0.0727,
+      "min": 0.1429,
       "max": 0.9444,
-      "mean": 0.7893,
+      "mean": 0.791,
       "description": "Lowercase letters / URL length"
     },
     {
@@ -318,7 +318,7 @@
       "dtype": "float",
       "min": 0.0,
       "max": 0.6923,
-      "mean": 0.2344,
+      "mean": 0.2324,
       "description": "Vowels (a,e,i,o,u) / letters"
     },
     {
@@ -328,7 +328,7 @@
       "dtype": "integer",
       "min": 4.0,
       "max": 775.0,
-      "mean": 5.829,
+      "mean": 5.6636,
       "description": "Delimiter characters . / - _ ? = & # : ; , + @ % ~ in the URL"
     },
     {
@@ -338,7 +338,7 @@
       "dtype": "float",
       "min": 0.0059,
       "max": 0.4493,
-      "mean": 0.1981,
+      "mean": 0.1984,
       "description": "Delimiter characters / URL length"
     },
     {
@@ -347,8 +347,8 @@
       "group": "host",
       "dtype": "integer",
       "min": 1.0,
-      "max": 14.0,
-      "mean": 1.1912,
+      "max": 11.0,
+      "mean": 1.1841,
       "description": "Number of '.' in the hostname"
     },
     {
@@ -358,7 +358,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 26.0,
-      "mean": 0.1335,
+      "mean": 0.1328,
       "description": "Number of '-' in the hostname"
     },
     {
@@ -368,7 +368,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 38.0,
-      "mean": 0.2362,
+      "mean": 0.2309,
       "description": "Number of digits in the hostname"
     },
     {
@@ -378,7 +378,7 @@
       "dtype": "float",
       "min": 0.0,
       "max": 0.8857,
-      "mean": 0.0139,
+      "mean": 0.0136,
       "description": "Digits / hostname length"
     },
     {
@@ -387,8 +387,8 @@
       "group": "host",
       "dtype": "integer",
       "min": 2.0,
-      "max": 15.0,
-      "mean": 2.1912,
+      "max": 12.0,
+      "mean": 2.1841,
       "description": "Number of dot-separated labels in the hostname"
     },
     {
@@ -397,8 +397,8 @@
       "group": "host",
       "dtype": "integer",
       "min": 0.0,
-      "max": 13.0,
-      "mean": 0.0776,
+      "max": 10.0,
+      "mean": 0.071,
       "description": "Number of labels in the subdomain part"
     },
     {
@@ -408,7 +408,7 @@
       "dtype": "integer",
       "min": 2.0,
       "max": 63.0,
-      "mean": 11.0874,
+      "mean": 11.0947,
       "description": "Length of the longest hostname label"
     },
     {
@@ -418,7 +418,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 26.0,
-      "mean": 0.1122,
+      "mean": 0.1123,
       "description": "Hyphens inside the registered domain name"
     },
     {
@@ -428,7 +428,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 38.0,
-      "mean": 0.1659,
+      "mean": 0.1683,
       "description": "Digits inside the registered domain name"
     },
     {
@@ -438,7 +438,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 39.0,
-      "mean": 0.1188,
+      "mean": 0.118,
       "description": "Digit<->letter switches inside the hostname"
     },
     {
@@ -448,7 +448,7 @@
       "dtype": "integer",
       "min": 3.0,
       "max": 755.0,
-      "mean": 4.741,
+      "mean": 4.5955,
       "description": "Alphanumeric tokens in the whole URL"
     },
     {
@@ -458,7 +458,7 @@
       "dtype": "integer",
       "min": 4.0,
       "max": 1175.0,
-      "mean": 11.2469,
+      "mean": 11.1185,
       "description": "Length of the longest token"
     },
     {
@@ -468,7 +468,7 @@
       "dtype": "float",
       "min": 1.2667,
       "max": 180.0312,
-      "mean": 5.3031,
+      "mean": 5.2868,
       "description": "Average token length"
     },
     {
@@ -478,7 +478,7 @@
       "dtype": "integer",
       "min": 2.0,
       "max": 28.0,
-      "mean": 2.3233,
+      "mean": 2.3157,
       "description": "Alphanumeric tokens in the hostname"
     },
     {
@@ -488,7 +488,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 751.0,
-      "mean": 0.362,
+      "mean": 0.2355,
       "description": "Alphanumeric tokens in the path"
     },
     {
@@ -498,7 +498,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 32.0,
-      "mean": 0.2224,
+      "mean": 0.1512,
       "description": "Number of non-empty path segments"
     },
     {
@@ -508,7 +508,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 51.0,
-      "mean": 0.0411,
+      "mean": 0.0341,
       "description": "Number of query parameters"
     },
     {
@@ -517,8 +517,8 @@
       "group": "token",
       "dtype": "integer",
       "min": 0.0,
-      "max": 98.0,
-      "mean": 0.3392,
+      "max": 56.0,
+      "mean": 0.2903,
       "description": "Longest run of digits"
     },
     {
@@ -527,8 +527,8 @@
       "group": "entropy",
       "dtype": "float",
       "min": 2.309,
-      "max": 5.997,
-      "mean": 3.8888,
+      "max": 5.3138,
+      "mean": 3.8768,
       "description": "Shannon entropy (bits/char) of the URL"
     },
     {
@@ -538,7 +538,7 @@
       "dtype": "float",
       "min": 0.7219,
       "max": 4.9554,
-      "mean": 3.3233,
+      "mean": 3.3223,
       "description": "Shannon entropy of the hostname"
     },
     {
@@ -546,9 +546,9 @@
       "feature": "path_entropy",
       "group": "entropy",
       "dtype": "float",
-      "min": -0.0,
-      "max": 5.9439,
-      "mean": 0.3167,
+      "min": 0.0,
+      "max": 5.2223,
+      "mean": 0.2199,
       "description": "Shannon entropy of the path"
     },
     {
@@ -558,7 +558,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.7838,
+      "mean": 0.8023,
       "description": "1 if scheme is https"
     },
     {
@@ -568,7 +568,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.0019,
+      "mean": 0.0015,
       "description": "1 if the host is an IP address (incl. numeric/hex forms)"
     },
     {
@@ -578,7 +578,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.0,
+      "mean": 0.0001,
       "description": "1 if 'user@' appears before the host"
     },
     {
@@ -588,7 +588,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.0002,
+      "mean": 0.0001,
       "description": "1 if an explicit port is given"
     },
     {
@@ -618,7 +618,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.0032,
+      "mean": 0.0023,
       "description": "1 if %XX encoding appears"
     },
     {
@@ -628,7 +628,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.0069,
+      "mean": 0.0052,
       "description": "1 if the path/query holds a hex run of 16+ chars"
     },
     {
@@ -638,7 +638,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.0417,
+      "mean": 0.0302,
       "description": "1 if the last path segment has a file extension"
     },
     {
@@ -648,7 +648,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.0234,
+      "mean": 0.0189,
       "description": "1 if extension is php/asp/aspx/jsp/cgi/cfm/pl"
     },
     {
@@ -657,7 +657,7 @@
       "group": "flag",
       "dtype": "binary",
       "min": 0.0,
-      "max": 1.0,
+      "max": 0.0,
       "mean": 0.0,
       "description": "1 if extension is exe/zip/apk/scr/..."
     },
@@ -666,7 +666,7 @@
       "feature": "url_parse_valid",
       "group": "flag",
       "dtype": "binary",
-      "min": 0.0,
+      "min": 1.0,
       "max": 1.0,
       "mean": 1.0,
       "description": "1 if the Week 02 parser accepted the URL"
@@ -678,7 +678,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 8.0,
-      "mean": 0.0397,
+      "mean": 0.0333,
       "description": "Occurrences of words like login/verify/secure/account"
     },
     {
@@ -688,7 +688,7 @@
       "dtype": "integer",
       "min": 0.0,
       "max": 10.0,
-      "mean": 0.0111,
+      "mean": 0.0084,
       "description": "Occurrences of popular brand names in the URL"
     },
     {
@@ -698,7 +698,7 @@
       "dtype": "binary",
       "min": 0.0,
       "max": 1.0,
-      "mean": 0.006,
+      "mean": 0.004,
       "description": "1 if a brand name appears outside the registered domain"
     }
   ]

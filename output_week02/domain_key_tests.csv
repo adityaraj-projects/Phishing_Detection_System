@@ -1,0 +1,6 @@
+test,host,expected_domain_key,actual_domain_key,passed
+www host,WWW.Example.COM.,example.com,example.com,True
+co uk suffix,shop.example.co.uk,example.co.uk,example.co.uk,True
+IPv4,127.0.0.1,ip:127.0.0.1,ip:127.0.0.1,True
+IPv6,[2001:0db8::1],ip:2001:db8::1,ip:2001:db8::1,True
+single label,localhost,localhost,localhost,True
