@@ -61,7 +61,7 @@ Saved as `feature_schema.json` and `feature_schema.csv`. For each of the 69 feat
 | Missing values | 0 |
 | Constant (zero-variance) features | `ext_is_executable`, `url_parse_valid` |
 | Schema matches saved file | yes |
-| Run time on 179,741 records | 31.2 seconds |
+| Run time on 179,741 records | 31.4 seconds |
 
 The feature file (`lexical_features.csv.gz`) holds `record_id`, `match_id`, `label`, `split` and the 69 numeric features, and is linked back to the manifest by those IDs.
 
